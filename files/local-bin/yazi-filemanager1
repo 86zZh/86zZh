@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Minimal org.freedesktop.FileManager1 service backed by Yazi (yazi-open)."""
+
+import os
+import subprocess
+import sys
+import urllib.parse
+
+import dbus
+import dbus.mainloop.glib
+import dbus.service
+from gi.repository import GLib
+
+OPENER = os.path.expanduser("~/.local/bin/yazi-open")
+BUS_NAME = "org.freedesktop.FileManager1"
+OBJ_PATH = "/org/freedesktop/FileManager1"
+IFACE = "org.freedesktop.FileManager1"
+
+
+def uri_to_path(uri):
+    if uri.startswith("file://"):
+        parsed = urllib.parse.urlparse(uri)
+        return urllib.parse.unquote(parsed.path)
+    if "://" in uri:
+        return None
+    return uri
+
+
+class FileManager1(dbus.service.Object):
+    def __init__(self, bus):
+        bus_name = dbus.service.BusName(BUS_NAME, bus, do_not_queue=True)
+        super().__init__(bus_name, OBJ_PATH)
+
+    def _open(self, uris, startup_id):
+        if isinstance(uris, dbus.String):
+            uris = [uris]
+        paths = []
+        for uri in uris:
+            path = uri_to_path(str(uri))
+            if path:
+                paths.append(path)
+
+        target = next((p for p in paths if os.path.exists(p)), None)
+        if target is None and paths:
+            target = paths[0]
+        if not target:
+            target = os.path.expanduser("~")
+
+        try:
+            subprocess.Popen(
+                [OPENER, target],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+                close_fds=True,
+            )
+        except Exception as exc:
+            print(f"yazi-filemanager1: failed to launch {OPENER}: {exc}", file=sys.stderr, flush=True)
+
+    @dbus.service.method(IFACE, in_signature="ass", out_signature="")
+    def ShowItems(self, uris, startup_id):
+        self._open(uris, startup_id)
+
+    @dbus.service.method(IFACE, in_signature="ass", out_signature="")
+    def ShowFolders(self, uris, startup_id):
+        self._open(uris, startup_id)
+
+    @dbus.service.method(IFACE, in_signature="ass", out_signature="")
+    def ShowItemProperties(self, uris, startup_id):
+        self._open(uris, startup_id)
+
+
+def main():
+    dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    try:
+        FileManager1(bus)
+    except dbus.exceptions.NameExistsException:
+        return 0
+    GLib.MainLoop().run()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

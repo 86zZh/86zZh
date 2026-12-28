@@ -1,0 +1,19 @@
+#!/bin/sh
+# Redirect direct nautilus invocations (e.g. WeChat --select) to Yazi
+target=""
+for arg in "$@"; do
+    case "$arg" in
+        -*) ;;
+        *)
+            if [ -z "$target" ]; then
+                target="$arg"
+            fi
+            ;;
+    esac
+done
+
+if [ -n "$target" ]; then
+    exec /home/zzh/.local/bin/yazi-open "$target"
+else
+    exec /home/zzh/.local/bin/yazi-open "$HOME"
+fi

@@ -1,0 +1,35 @@
+#!/bin/sh
+# Launch Yazi in kitty for a path or file:// URI (used by xdg-open / desktop entry).
+# For URI schemes other than file://, fall back to dfiles.
+set -e
+PATH="/usr/local/bin:/usr/bin:/bin:${PATH:-}"
+
+arg="${1:-$HOME}"
+
+case "$arg" in
+    file://*)
+        target=$(/usr/bin/python3 -c 'import sys, urllib.parse
+u = urllib.parse.urlparse(sys.argv[1])
+print(urllib.parse.unquote(u.path))' "$arg")
+        ;;
+    *://*)
+        if command -v dfiles >/dev/null 2>&1; then
+            exec dfiles open "$arg"
+        fi
+        exit 0
+        ;;
+    *)
+        target="$arg"
+        ;;
+esac
+
+if [ -f "$target" ]; then
+    dir=$(dirname -- "$target")
+elif [ -d "$target" ]; then
+    dir="$target"
+else
+    target="$HOME"
+    dir="$HOME"
+fi
+
+exec kitty --class yazi -o confirm_os_window_close=0 -d "$dir" -e /home/zzh/.local/bin/yazi-shell "$target"

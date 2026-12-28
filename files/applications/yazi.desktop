@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Yazi File Manager
+Icon=yazi
+Comment=Blazing fast terminal file manager launched in kitty
+TryExec=yazi
+Exec=/home/zzh/.local/bin/yazi-open %U
+Terminal=false
+MimeType=inode/directory;x-scheme-handler/file;
+Categories=System;FileManager;FileTools;ConsoleOnly;
+Keywords=File;Manager;Explorer;Browser;Launcher;
